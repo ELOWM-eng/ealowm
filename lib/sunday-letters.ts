@@ -95,6 +95,36 @@ const CUSTOM: Record<number, { ko: Letter; en: Letter }> = {
       sign: '— Bonwon 🪷',
     },
   },
+  3: {
+    ko: {
+      title: '3주차 자비관, 어떻게 보내셨나요?',
+      paragraphs: [
+        '한 주 동안 자비관 실천을 잘 이어오셨나요? 있는 그대로의 나와 다른 사람을 인정하고 받아들이며, 따뜻한 마음을 건네는 순간이 있으셨나요?',
+        '다른 사람에게 자비의 마음을 전하는 것도 중요하지만, 나 자신에게 따뜻한 마음을 건네는 것 역시 중요합니다. 힘들고 지친 순간에 자신을 탓하기보다 따뜻하게 다독여 주거나, 다른 사람의 어려움을 이해하고 헤아려 주는 순간이 있었다면, 이미 일상 속에서 자비관을 실천하고 계신 거예요.',
+        '자비의 마음은 거창한 것이 아니라, 나와 다른 사람을 향한 작은 이해와 따뜻한 관심에서 시작될 수 있어요.',
+        '이번 한 주 동안 자비관을 실천하면서 어떤 느낌이나 생각이 들었는지 궁금합니다.',
+        '여러분에게 자비관은 어떤 의미였나요?\n이모티콘 하나도 좋고, 한 단어나 짧은 한 문장도 좋아요. 특별한 느낌이 없었다면 그것도 괜찮습니다.',
+        '부담 없이 여러분의 이야기를 답장으로 들려주세요.',
+        '함께 수행하는 여러분의 하루하루를 응원합니다.',
+      ],
+      sign: '— 본원 드림 🪷',
+    },
+    en: {
+      title: 'Week 3: How Was Your Compassion Practice?',
+      paragraphs: [
+        'How has your Compassion practice been going this week?',
+        'Have there been moments when you accepted yourself and others just as you are and offered kindness and warmth?',
+        'While it is important to offer compassion to others, it is equally important to treat yourself with kindness and warmth.',
+        "If there were moments when you comforted yourself rather than blamed yourself during difficult times, or tried to understand and care about someone else's struggles, you were already bringing Compassion practice into your daily life.",
+        'Compassion does not have to be something extraordinary. It can begin with small acts of understanding and kindness toward yourself and others.',
+        "I'm curious about what you experienced, felt, or noticed during your practice this week.",
+        "What does Compassion mean to you?\nAn emoji, a single word, or a short sentence is perfectly fine. If you didn't notice anything in particular, that's okay too.",
+        'Feel free to reply and share your experience with us.',
+        "I'm cheering you on as we continue our practice together, one day at a time.",
+      ],
+      sign: '— Bonwon 🪷',
+    },
+  },
 }
 
 /** 영문 이름 앞의 "The " 를 떼어 문장에 자연스럽게 넣어요 (예: The Formless → Formless) */
