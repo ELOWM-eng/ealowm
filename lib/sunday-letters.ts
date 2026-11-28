@@ -145,7 +145,7 @@ export function letterFor(week: number, en: boolean): Letter | null {
         `I'm curious about what you experienced, felt, or noticed during your practice this week.`,
         `What does ${n} mean to you?\nAn emoji, a single word, or a short sentence is perfectly fine. If you didn't notice anything in particular, that's okay too.`,
         `Feel free to reply and share your experience with us.`,
-        `Let's continue our practice together, one day at a time.`,
+        `I'm cheering you on as we continue our practice together, one day at a time.`,
       ],
       sign: '— Bonwon 🪷',
     }
