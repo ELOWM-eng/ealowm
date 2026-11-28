@@ -63,6 +63,40 @@ const SENSE: Record<number, { ko: string; en: string }> = {
 
 export type Letter = { title: string; paragraphs: string[]; sign: string }
 
+// 직접 쓰신 전체 문구가 있는 주차는 여기에 넣으면 위의 기본 틀 대신 그대로 쓰여요. (2주차: 직접 수정본)
+const CUSTOM: Record<number, { ko: Letter; en: Letter }> = {
+  2: {
+    ko: {
+      title: '2주차 세속관, 어떻게 보내셨나요?',
+      paragraphs: [
+        '한 주 동안 세속관 실천을 잘 이어오셨나요?',
+        '우리의 마음을 괴롭히는 번뇌와 집착이 일어나는 순간을 알아차리셨나요?',
+        '탐내는 마음, 화내는 마음, 어리석은 마음, 그리고 집착하는 마음은 누구에게나 언제든 일어날 수 있습니다. 그러한 마음이 일어나는 것 자체를 탓할 필요는 없어요.',
+        '그 마음에 따라 즉각적으로 반응하기보다 잠시 한 걸음 물러서서 있는 그대로 바라본 순간이 있었다면, 이미 일상 속에서 세속관을 실천하고 계신 거예요.',
+        '이번 한 주 동안 세속관을 실천하면서 어떤 느낌이나 생각이 들었는지 궁금합니다.',
+        '여러분에게 세속관은 어떤 의미였나요?\n이모티콘 하나도 좋고, 한 단어나 짧은 한 문장도 좋아요. 특별한 느낌이 없었다면 그것도 괜찮습니다.',
+        '부담 없이 여러분의 이야기를 답장으로 들려주세요.',
+        '함께 수행하는 여러분의 하루하루를 응원합니다.',
+      ],
+      sign: '— 본원 드림 🪷',
+    },
+    en: {
+      title: 'Week 2: How Was Your Secular Practice?',
+      paragraphs: [
+        'How has your Secular practice been going this week?',
+        'Have you noticed moments when mental afflictions and attachments arose and disturbed your peace of mind?',
+        'Greed, anger, ignorance, and attachment can arise in anyone at any time. There is no need to blame yourself for having these thoughts and feelings.',
+        'If there were moments when you took a step back and observed them as they were, rather than reacting immediately, you were already bringing Secular practice into your daily life.',
+        "I'm curious about what you experienced, felt, or noticed during your practice this week.",
+        'What does Secular mean to you?\nAn emoji, a single word, or a short sentence is perfectly fine. If you didn\'t notice anything in particular, that\'s okay too.',
+        'Feel free to reply and share your experience with us.',
+        "I'm cheering you on as we continue our practice together, one day at a time.",
+      ],
+      sign: '— Bonwon 🪷',
+    },
+  },
+}
+
 /** 영문 이름 앞의 "The " 를 떼어 문장에 자연스럽게 넣어요 (예: The Formless → Formless) */
 const enName = (n: string) => n.replace(/^The\s+/i, '')
 
@@ -70,6 +104,8 @@ export function letterFor(week: number, en: boolean): Letter | null {
   const names = SESSION_NAMES[`s${week}`]
   const sense = SENSE[week]
   if (!names || !sense) return null
+  const custom = CUSTOM[week]
+  if (custom) return en ? custom.en : custom.ko
   if (en) {
     const n = enName(names.en)
     return {

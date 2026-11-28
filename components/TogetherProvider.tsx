@@ -107,7 +107,7 @@ export default function TogetherProvider({ children }: { children: React.ReactNo
         barHide: '▾ Hide', barShow: 'Show practice bar', secView: 'View',
         secBtn: '🔒 Private rooms', secTitle: 'Private rooms', secEmpty: 'No private rooms are open now.',
         secUntil: 'Open', secSoon: 'Opens soon', secNotYet: 'This room has not opened yet.', secPw: 'Password', secPwPh: 'Enter the password', secEnter: 'Enter', secBack: 'Back', secClose: 'Close',
-        letterHead: 'A letter from Bonwon', letterArrived: 'A letter from Bonwon has arrived.', letterOpen: 'Open the letter', letterSend: 'Send reply', letterSkip: 'Join without replying',
+        letterHead: 'A Letter from Bonwon', letterArrived: 'A letter from Bonwon has arrived.', letterOpen: 'Open the letter', letterSend: 'Send reply', letterSkip: 'Join without replying',
         letterPh: 'Write your reply here (an emoji is fine)', letterNote: 'Your reply goes only to the program operator.',
         letterFail: 'Could not send. Please try again.', letterThanks: 'Your reply was sent. Thank you 🪷',
         secPwNeed: 'Please enter the password.', secWrong: 'That password is not correct.',
