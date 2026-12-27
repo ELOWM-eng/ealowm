@@ -14,6 +14,12 @@ const AUTO_SEC_KEY = 'ealowm_bow_sec'   // 자동 넘김 간격(초)
 const AUTO_SECS = [10, 15, 20, 30]
 const VOICE_KEY = 'ealowm_bow_voice'    // 고른 목소리(voiceURI)
 const RATE_KEY = 'ealowm_bow_rate'      // 읽는 속도
+const MINE_KEY = 'ealowm_bow_mine'      // 녹음한 목소리(mp3) 사용('0' 이면 끔)
+
+// 녹음 파일 경로: /bow-audio/ko_s1_1.mp3 ~ ko_s12_9.mp3 (영어는 en_...). 파일이 없으면 기기 목소리로 읽어요.
+function audioSrc(lang: string, sessionId: string, inSession: number) {
+  return `/bow-audio/${lang}_${sessionId}_${inSession}.mp3`
+}
 const RATE_VALUES = [0.75, 0.9, 1.05]
 
 // 화면 글 (한국어 / 영어)
@@ -41,6 +47,8 @@ const KO = {
   speak: '문장 읽어주기',
   voice: '목소리',
   defaultVoice: '기기 기본 목소리',
+  mine: '녹음된 목소리로 듣기',
+  mineNote: '녹음 파일이 없는 문장은 기기 목소리로 읽어요.',
   noVoices: '이 기기에서는 고를 수 있는 한국어 목소리를 찾지 못했어요. 기기 기본 목소리로 읽어요.',
   speed: '속도',
   rates: ['느리게', '보통', '조금 빠르게'],
@@ -76,6 +84,8 @@ const EN: typeof KO = {
   speak: 'Read sentences aloud',
   voice: 'Voice',
   defaultVoice: 'Device default voice',
+  mine: 'Use the recorded voice',
+  mineNote: 'Sentences without a recording are read in the device voice.',
   noVoices: 'No English voices were found on this device. The default voice will be used.',
   speed: 'Speed',
   rates: ['Slow', 'Normal', 'Faster'],
@@ -109,6 +119,8 @@ export default function Bow108Panel({ onActive, isEn = false }: { onActive?: (ac
   const [voiceId, setVoiceId] = useState('')   // '' = 기기 기본 목소리
   const [rate, setRate] = useState(0.9)
   const [picking, setPicking] = useState(false)
+  const [mine, setMine] = useState(true)      // 녹음된 목소리 우선
+  const audioRef = useRef<HTMLAudioElement | null>(null)
   const wakeRef = useRef<{ release: () => Promise<void> } | null>(null)
 
   // 저장된 진행 상황·설정 불러오기 (브라우저 저장소가 막혀 있어도 동작하도록 try/catch)
@@ -121,6 +133,7 @@ export default function Bow108Panel({ onActive, isEn = false }: { onActive?: (ac
       const sec = Number(localStorage.getItem(AUTO_SEC_KEY))
       if (AUTO_SECS.includes(sec)) setAutoSec(sec)
       setVoiceId(localStorage.getItem(voiceKey) ?? '')
+      setMine(localStorage.getItem(MINE_KEY) !== '0')
       const rt = Number(localStorage.getItem(RATE_KEY))
       if (RATE_VALUES.includes(rt)) setRate(rt)
     } catch {}
@@ -149,11 +162,13 @@ export default function Bow108Panel({ onActive, isEn = false }: { onActive?: (ac
   const finish = useCallback((all: boolean) => {
     setPhase('done')
     if (all) { remember(posKey, '0'); setSaved(0) }
+    stopAudio()
     try { window.speechSynthesis?.cancel() } catch {}
   }, [])
 
   function stopNow() {
     setPhase('idle')
+    stopAudio()
     try { window.speechSynthesis?.cancel() } catch {}
   }
 
@@ -187,12 +202,27 @@ export default function Bow108Panel({ onActive, isEn = false }: { onActive?: (ac
     return u
   }
 
+  function stopAudio() {
+    const a = audioRef.current
+    if (a) { a.onerror = null; a.onended = null; try { a.pause() } catch {} }
+    audioRef.current = null
+  }
+
+  // 녹음 파일이 있으면 그 목소리로, 없거나 재생이 안 되면 기기 목소리로 읽어요
+  function readOut(text: string, src: string | null) {
+    const tts = () => { try { const synth = window.speechSynthesis; synth.cancel(); synth.speak(makeUtterance(text)) } catch {} }
+    stopAudio()
+    if (!mine || !src) { tts(); return }
+    const a = new Audio(src)
+    a.playbackRate = rate / 0.9
+    audioRef.current = a
+    a.onerror = () => { if (audioRef.current === a) { audioRef.current = null; tts() } }
+    a.play().catch(() => { if (audioRef.current === a) { audioRef.current = null; tts() } })
+  }
+
   function previewVoice() {
-    try {
-      const synth = window.speechSynthesis
-      synth.cancel()
-      synth.speak(makeUtterance(L.preview))
-    } catch {}
+    const first = bowAt(0, isEn)
+    readOut(L.preview, first ? audioSrc(lang, first.sessionId, first.inSession) : null)
   }
 
   // 읽어주기: 문장이 바뀔 때마다 한 번 읽어요
@@ -200,12 +230,8 @@ export default function Bow108Panel({ onActive, isEn = false }: { onActive?: (ac
     if (!running || !speak || !canSpeak) return
     const b = bowAt(pos, isEn)
     if (!b) return
-    try {
-      const synth = window.speechSynthesis
-      synth.cancel()
-      synth.speak(makeUtterance(b.text))
-    } catch {}
-    return () => { try { window.speechSynthesis.cancel() } catch {} }
+    readOut(b.text, audioSrc(lang, b.sessionId, b.inSession))
+    return () => { stopAudio(); try { window.speechSynthesis.cancel() } catch {} }
   }, [running, speak, canSpeak, pos])
 
   // 자동 넘김: 정한 간격이 지나면 다음 배로
@@ -239,7 +265,7 @@ export default function Bow108Panel({ onActive, isEn = false }: { onActive?: (ac
     }
   }, [running])
 
-  useEffect(() => () => { try { window.speechSynthesis?.cancel() } catch {} }, [])
+  useEffect(() => () => { stopAudio(); try { window.speechSynthesis?.cancel() } catch {} }, [])
 
   // ---------- 화면 ----------
   const card = 'bg-white rounded-2xl border border-stone-100 p-5'
@@ -370,11 +396,17 @@ export default function Bow108Panel({ onActive, isEn = false }: { onActive?: (ac
           <label className="flex items-center justify-between text-xs text-stone-500">
             <span>{L.speak}</span>
             <input type="checkbox" checked={speak} className="accent-pink-500 w-4 h-4"
-              onChange={e => { setSpeak(e.target.checked); remember(SPEAK_KEY, e.target.checked ? '1' : '0'); if (!e.target.checked) { try { window.speechSynthesis.cancel() } catch {} } }} />
+              onChange={e => { setSpeak(e.target.checked); remember(SPEAK_KEY, e.target.checked ? '1' : '0'); if (!e.target.checked) { stopAudio(); try { window.speechSynthesis.cancel() } catch {} } }} />
           </label>
         )}
         {canSpeak && speak && (
           <div className="rounded-xl bg-stone-50 p-3 space-y-2.5" data-testid="bow-voice">
+            <label className="flex items-center justify-between text-xs text-stone-500">
+              <span>{L.mine}</span>
+              <input type="checkbox" checked={mine} className="accent-pink-500 w-4 h-4" data-testid="bow-mine"
+                onChange={e => { setMine(e.target.checked); remember(MINE_KEY, e.target.checked ? '1' : '0') }} />
+            </label>
+            {mine && <p className="text-[11px] text-stone-400 leading-relaxed">{L.mineNote}</p>}
             <div className="flex items-center gap-2">
               <span className="text-[11px] text-stone-400 w-12 flex-shrink-0">{L.voice}</span>
               <select value={voices.some(v => v.voiceURI === voiceId) ? voiceId : ''} data-testid="bow-voice-select"
