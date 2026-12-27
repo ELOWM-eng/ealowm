@@ -153,11 +153,159 @@ export const BOW_SENTENCES_KO: Record<string, string[]> = {
   ],
 }
 
+// 영어 문장 (한국어 문장을 옮긴 것이에요. 회기마다 9문장, 순서는 한국어와 같아요)
+export const BOW_SENTENCES_EN: Record<string, string[]> = {
+  // Session 1 · The Formless
+  s1: [
+    'My body today is not the body I had yesterday.',
+    'Moods change like the weather, from morning to evening.',
+    "I don't try to hold on to what changes. I watch it.",
+    'Even a habit that felt permanent does not stay the same.',
+    'Addiction is not my nature. It is a habit built by repetition.',
+    'I let go of the words "This is just who I am."',
+    'A habit that was built can change.',
+    'Nothing stays fixed, so I can change too.',
+    'Today, I take one step toward change.',
+  ],
+  // Session 2 · The Secular
+  s2: [
+    'I notice greed arising in my mind.',
+    'I notice anger arising in my mind.',
+    'I notice ignorance arising in my mind.',
+    'I notice attachment arising in my mind.',
+    "These states arise in everyone. I don't blame myself for them.",
+    'Addictive behavior stirs up these states.',
+    'And it leaves painful consequences in my life.',
+    "I don't follow them. I step back and watch.",
+    'The more I notice, the more I can break free.',
+  ],
+  // Session 3 · The Compassion
+  s3: [
+    'I understand the me who suffered because of addiction.',
+    'I understand others who suffered because of addiction, too.',
+    'I admit the wrong I have done, without turning away.',
+    "I admit my mistakes, but I don't beat myself up.",
+    'When I am tired and struggling, I comfort myself warmly.',
+    "I try to understand other people's hardships.",
+    'A wish to ease their suffering arises in me.',
+    "Compassion doesn't have to be grand. It starts with small understanding and warm attention.",
+    'I offer warmth to myself first, and to the people beside me.',
+  ],
+  // Session 4 · The Generosity
+  s4: [
+    'I share what I have: things, time, or talent.',
+    'I stay beside someone who is struggling and help them feel safe.',
+    'I share teachings that help others live well.',
+    'Even a very small act of help is giving.',
+    'The more I give, the less I grip.',
+    'I give because I want to, not because I have to.',
+    'I walk a path that is good for me and good for others.',
+    'I think about what I will give today, and to whom.',
+    'Not only the one who receives, but I, the one who gives, gain strength too.',
+  ],
+  // Session 5 · The Ethical Conduct
+  s5: [
+    'I cherish every living being and do not harm them.',
+    'I do not harm myself either.',
+    'I do not take what is not mine.',
+    'I do not act in ways that hurt others.',
+    'I speak rightly. No lies, no gossip, no insults.',
+    'I stay away from whatever clouds my mind.',
+    'Before I speak, I take a breath and think about how my words will reach the other person.',
+    "On days I fall short, I don't blame myself. I reflect and recommit.",
+    'Today, I make a slightly better choice than I did yesterday.',
+  ],
+  // Session 6 · The Forbearance
+  s6: [
+    "When I am criticized, I don't answer with anger right away.",
+    "I don't let my emotions drag me along. I step back.",
+    'I try to think, "That person must be struggling with something, too."',
+    'Forgiveness does not cover up a wrong. It frees my own heart.',
+    'I accept that some circumstances cannot be changed.',
+    "When complaints rise, I don't blame myself. I focus on what I can do now.",
+    'This feeling will pass.',
+    'This situation can change.',
+    'Whatever I meet, I keep living without losing myself.',
+  ],
+  // Session 7 · Four Stages of Form
+  s7: [
+    'Everything arises, stays, changes, and passes away.',
+    'My emotions do, too.',
+    'My body does, too.',
+    'So do the things I hold in my hand.',
+    'My habits arose, so they can pass away.',
+    'Most of what I craved and clung to did not last.',
+    'I let go of craving and clinging.',
+    'Because everything passes, this moment is precious.',
+    'I give my heart to the people beside me now, and to the good I can do now.',
+  ],
+  // Session 8 · The Arising and Ceasing
+  s8: [
+    'I notice this present moment.',
+    'I watch thoughts arise and fade away.',
+    'I watch emotions rise and settle.',
+    'I watch sensations in my body arise and pass.',
+    'Anxiety, anger, and craving do not stay for long.',
+    'Even if it feels endless, everything is in flow.',
+    "If I don't notice, my actions repeat on their own.",
+    'As awareness builds, I gain the power to choose before I react.',
+    'Today, I spend the day watching my mind and my actions.',
+  ],
+  // Session 9 · The Immeasurability
+  s9: [
+    'In life, suffering arises countless times.',
+    'The strength to be free of it is also beyond measure.',
+    'That strength is already within me.',
+    'I bring to mind one of my strengths.',
+    'Asking for help is not weakness. It is courage.',
+    'I think of someone who could help me when I struggle.',
+    'I can be a source of strength for someone, too.',
+    'As great as the suffering is, so great is the strength to overcome it.',
+    'Problems keep coming, but there are endless people to work through them with.',
+  ],
+  // Session 10 · The Diligence
+  s10: [
+    "When difficulties come, I don't fear them. I go forward one step at a time.",
+    'I notice the harmful thoughts that have already arisen, and I ease them.',
+    'Today, I delay that behavior, just once, a little longer than usual.',
+    'I prevent harmful states of mind that have not yet arisen.',
+    'I stay away in advance from the places and situations that trigger my urges.',
+    'I keep up good intentions and right actions today, too.',
+    'A kindness I offered once yesterday, I offer twice today.',
+    'Small practices add up and change the direction of my life.',
+    'I share the strength and warmth I have gained with others.',
+  ],
+  // Session 11 · The Concentration
+  s11: [
+    'I feel the breath coming in and going out.',
+    'I gather my mind into one point.',
+    'I am awake in this moment.',
+    "When I am anxious or lonely, I don't look outside. I turn my attention inward.",
+    'When an urge arises, I pause for a moment and choose.',
+    'When the mind is still, it does not shake.',
+    'Five minutes a day is enough to begin.',
+    'When I eat, walk, or listen to sounds, I stay in the present.',
+    'I can practice at any time and in any place.',
+  ],
+  // Session 12 · The Wisdom
+  s12: [
+    'The seed of wisdom was in me from the beginning.',
+    'It never disappeared. It was only covered over.',
+    'I have learned how to stop harmful thoughts and actions.',
+    'I have learned how to guard so that they do not arise again.',
+    'I have found the right mind that was already within me.',
+    "It doesn't have to be a grand awakening.",
+    'It is enough to notice myself a little more today than yesterday.',
+    'As a lotus blooms from mud, wisdom and compassion grow within difficulty.',
+    'Even when the program ends, the practice goes on. I walk a path that is good for me and good for others.',
+  ],
+}
+
 /** 1~108번째 배(0부터 세는 index)의 회기·회기 안 순서·문장을 돌려줘요. */
-export function bowAt(index: number): { sessionId: string; session: number; inSession: number; text: string } | null {
+export function bowAt(index: number, en = false): { sessionId: string; session: number; inSession: number; text: string } | null {
   if (index < 0 || index >= TOTAL_BOWS) return null
   const s = Math.floor(index / BOWS_PER_SESSION)
   const sessionId = BOW_SESSIONS[s]
   const inSession = index % BOWS_PER_SESSION
-  return { sessionId, session: s + 1, inSession: inSession + 1, text: BOW_SENTENCES_KO[sessionId]?.[inSession] ?? '' }
+  return { sessionId, session: s + 1, inSession: inSession + 1, text: (en ? BOW_SENTENCES_EN : BOW_SENTENCES_KO)[sessionId]?.[inSession] ?? '' }
 }

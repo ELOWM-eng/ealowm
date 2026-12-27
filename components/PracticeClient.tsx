@@ -434,8 +434,7 @@ export default function PracticeClient({ version }: Props) {
     { key: 'zazen', label: isEn ? 'Silent Sit' : '좌선', tracks: [] },
     { key: 'tea', label: isEn ? 'Tea' : '한 잔 수행', tracks: [] },
     { key: 'theme', label: isEn ? 'Songs' : '테마곡', tracks: themeTracks },
-    // 108배는 한국어(성인·청소년) 전용이에요. 영문 문장이 준비되면 이 조건만 지우면 돼요.
-    ...(isEn ? [] : [{ key: 'bow' as Tab, label: '108배', tracks: [] as PracticeTrack[] }]),
+    { key: 'bow', label: isEn ? '108 Bows' : '108배', tracks: [] },
   ]
   const tabs = allTabs.filter(t => !hiddenTabs().includes(t.key))
   const activeTab = tabs.find(t => t.key === tab) ?? tabs[0]
@@ -674,7 +673,7 @@ export default function PracticeClient({ version }: Props) {
                           ? (isEn ? 'Stay with the color, aroma, and taste of your cup' : '차 한 잔의 빛깔과 향, 맛에 머물러 보세요')
                           : `${isEn ? 'Tea practice' : '한 잔 수행'} · ${isEn ? teaStep.en : teaStep.ko}`)
                     : tab === 'bow'
-                      ? (bowActive ? '한 배, 한 문장씩 마음에 새겨 보세요' : '한 배 한 배, 마음을 모아 올려 보세요')
+                      ? (isEn ? (bowActive ? 'One bow, one sentence at a time' : 'Offer each bow with a gathered mind') : (bowActive ? '한 배, 한 문장씩 마음에 새겨 보세요' : '한 배 한 배, 마음을 모아 올려 보세요'))
                     : track
                       ? track.title
                       : tab === 'theme'
@@ -770,7 +769,7 @@ export default function PracticeClient({ version }: Props) {
             </div>
 
             {/* 108배 */}
-            {tab === 'bow' && <Bow108Panel onActive={setBowActive} />}
+            {tab === 'bow' && <Bow108Panel onActive={setBowActive} isEn={isEn} />}
 
             {/* 좌선 타이머 */}
             {tab === 'zazen' && (
