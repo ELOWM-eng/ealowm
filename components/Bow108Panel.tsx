@@ -12,6 +12,13 @@ const SPEAK_KEY = 'ealowm_bow_speak'    // 읽어주기 켬('1')
 const AUTO_KEY = 'ealowm_bow_auto'      // 자동 넘김 켬('1')
 const AUTO_SEC_KEY = 'ealowm_bow_sec'   // 자동 넘김 간격(초)
 const AUTO_SECS = [10, 15, 20, 30]
+const VOICE_KEY = 'ealowm_bow_voice'    // 고른 목소리(voiceURI)
+const RATE_KEY = 'ealowm_bow_rate'      // 읽는 속도
+const RATES = [
+  { label: '느리게', v: 0.75 },
+  { label: '보통', v: 0.9 },
+  { label: '조금 빠르게', v: 1.05 },
+]
 
 type Phase = 'idle' | 'running' | 'done'
 
@@ -25,6 +32,9 @@ export default function Bow108Panel({ onActive }: { onActive?: (active: boolean)
   const [auto, setAuto] = useState(false)
   const [autoSec, setAutoSec] = useState(15)
   const [canSpeak, setCanSpeak] = useState(false)
+  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]) // 이 기기에 있는 한국어 목소리
+  const [voiceId, setVoiceId] = useState('')   // '' = 기기 기본 목소리
+  const [rate, setRate] = useState(0.9)
   const [picking, setPicking] = useState(false)
   const wakeRef = useRef<{ release: () => Promise<void> } | null>(null)
 
@@ -37,8 +47,23 @@ export default function Bow108Panel({ onActive }: { onActive?: (active: boolean)
       setAuto(localStorage.getItem(AUTO_KEY) === '1')
       const sec = Number(localStorage.getItem(AUTO_SEC_KEY))
       if (AUTO_SECS.includes(sec)) setAutoSec(sec)
+      setVoiceId(localStorage.getItem(VOICE_KEY) ?? '')
+      const rt = Number(localStorage.getItem(RATE_KEY))
+      if (RATES.some(x => x.v === rt)) setRate(rt)
     } catch {}
     setCanSpeak(typeof window !== 'undefined' && 'speechSynthesis' in window)
+  }, [])
+
+  // 이 기기에 설치된 한국어 목소리 목록 (브라우저가 늦게 알려 주는 경우가 있어서 voiceschanged 도 들어요)
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return
+    const synth = window.speechSynthesis
+    const load = () => {
+      try { setVoices(synth.getVoices().filter(v => v.lang.toLowerCase().startsWith('ko'))) } catch {}
+    }
+    load()
+    synth.addEventListener?.('voiceschanged', load)
+    return () => synth.removeEventListener?.('voiceschanged', load)
   }, [])
 
   const remember = (key: string, v: string) => { try { localStorage.setItem(key, v) } catch {} }
@@ -79,6 +104,24 @@ export default function Bow108Panel({ onActive }: { onActive?: (active: boolean)
     return () => onActive?.(false)
   }, [running, onActive])
 
+  // 고른 목소리·속도로 읽을 말 만들기 (고른 목소리가 이 기기에 없으면 기기 기본 목소리로 읽어요)
+  function makeUtterance(text: string) {
+    const u = new SpeechSynthesisUtterance(text)
+    u.lang = 'ko-KR'
+    u.rate = rate
+    const v = voices.find(x => x.voiceURI === voiceId)
+    if (v) { u.voice = v; u.lang = v.lang }
+    return u
+  }
+
+  function previewVoice() {
+    try {
+      const synth = window.speechSynthesis
+      synth.cancel()
+      synth.speak(makeUtterance('한 배 한 배, 마음을 모아 올립니다.'))
+    } catch {}
+  }
+
   // 읽어주기: 문장이 바뀔 때마다 한 번 읽어요
   useEffect(() => {
     if (!running || !speak || !canSpeak) return
@@ -87,10 +130,7 @@ export default function Bow108Panel({ onActive }: { onActive?: (active: boolean)
     try {
       const synth = window.speechSynthesis
       synth.cancel()
-      const u = new SpeechSynthesisUtterance(b.text)
-      u.lang = 'ko-KR'
-      u.rate = 0.9
-      synth.speak(u)
+      synth.speak(makeUtterance(b.text))
     } catch {}
     return () => { try { window.speechSynthesis.cancel() } catch {} }
   }, [running, speak, canSpeak, pos])
@@ -259,6 +299,39 @@ export default function Bow108Panel({ onActive }: { onActive?: (active: boolean)
             <input type="checkbox" checked={speak} className="accent-pink-500 w-4 h-4"
               onChange={e => { setSpeak(e.target.checked); remember(SPEAK_KEY, e.target.checked ? '1' : '0'); if (!e.target.checked) { try { window.speechSynthesis.cancel() } catch {} } }} />
           </label>
+        )}
+        {canSpeak && speak && (
+          <div className="rounded-xl bg-stone-50 p-3 space-y-2.5" data-testid="bow-voice">
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] text-stone-400 w-12 flex-shrink-0">목소리</span>
+              <select value={voices.some(v => v.voiceURI === voiceId) ? voiceId : ''} data-testid="bow-voice-select"
+                onChange={e => { setVoiceId(e.target.value); remember(VOICE_KEY, e.target.value) }}
+                className="flex-1 min-w-0 text-xs text-stone-600 bg-white border border-stone-200 rounded-lg px-2 py-1.5">
+                <option value="">기기 기본 목소리</option>
+                {voices.map(v => <option key={v.voiceURI} value={v.voiceURI}>{v.name}</option>)}
+              </select>
+            </div>
+            {voices.length === 0 && (
+              <p className="text-[11px] text-stone-400 leading-relaxed">
+                이 기기에서는 고를 수 있는 한국어 목소리를 찾지 못했어요. 기기 기본 목소리로 읽어요.
+              </p>
+            )}
+            <div className="flex items-center gap-1.5">
+              <span className="text-[11px] text-stone-400 w-12 flex-shrink-0">속도</span>
+              {RATES.map(x => (
+                <button key={x.v} onClick={() => { setRate(x.v); remember(RATE_KEY, String(x.v)) }}
+                  className={`flex-1 py-1.5 rounded-lg text-xs border transition-all ${
+                    rate === x.v ? 'bg-pink-50 border-pink-300 text-pink-600 font-medium' : 'border-stone-200 text-stone-400 bg-white'
+                  }`}>
+                  {x.label}
+                </button>
+              ))}
+            </div>
+            <button onClick={previewVoice} data-testid="bow-voice-preview"
+              className="w-full py-1.5 rounded-lg text-xs border border-stone-200 text-stone-500 bg-white">
+              ▶ 들어보기
+            </button>
+          </div>
         )}
         <label className="flex items-center justify-between text-xs text-stone-500">
           <span>자동으로 넘기기</span>
