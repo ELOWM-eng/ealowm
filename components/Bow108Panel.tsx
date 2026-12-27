@@ -121,6 +121,8 @@ export default function Bow108Panel({ onActive, isEn = false }: { onActive?: (ac
   const [picking, setPicking] = useState(false)
   const [mine, setMine] = useState(true)      // 녹음된 목소리 우선
   const audioRef = useRef<HTMLAudioElement | null>(null)
+  // 한국어는 항상 녹음된 목소리(없는 문장만 기기 목소리). 영어는 녹음이 준비될 때까지 선택 가능
+  const useRecorded = !isEn || mine
   const wakeRef = useRef<{ release: () => Promise<void> } | null>(null)
 
   // 저장된 진행 상황·설정 불러오기 (브라우저 저장소가 막혀 있어도 동작하도록 try/catch)
@@ -212,7 +214,7 @@ export default function Bow108Panel({ onActive, isEn = false }: { onActive?: (ac
   function readOut(text: string, src: string | null) {
     const tts = () => { try { const synth = window.speechSynthesis; synth.cancel(); synth.speak(makeUtterance(text)) } catch {} }
     stopAudio()
-    if (!mine || !src) { tts(); return }
+    if (!useRecorded || !src) { tts(); return }
     const a = new Audio(src)
     a.playbackRate = rate / 0.9
     audioRef.current = a
@@ -401,6 +403,7 @@ export default function Bow108Panel({ onActive, isEn = false }: { onActive?: (ac
         )}
         {canSpeak && speak && (
           <div className="rounded-xl bg-stone-50 p-3 space-y-2.5" data-testid="bow-voice">
+            {isEn && <>
             <label className="flex items-center justify-between text-xs text-stone-500">
               <span>{L.mine}</span>
               <input type="checkbox" checked={mine} className="accent-pink-500 w-4 h-4" data-testid="bow-mine"
@@ -421,6 +424,7 @@ export default function Bow108Panel({ onActive, isEn = false }: { onActive?: (ac
                 {L.noVoices}
               </p>
             )}
+            </>}
             <div className="flex items-center gap-1.5">
               <span className="text-[11px] text-stone-400 w-12 flex-shrink-0">{L.speed}</span>
               {RATE_VALUES.map((v, i) => (
