@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { companionOf } from '@/lib/companions'
 import { setActivity, type Activity } from '@/lib/activity'
+import Bow108Panel from '@/components/Bow108Panel'
 import {
   PRACTICE_TRACKS,
   THEME_SESSIONS,
@@ -17,7 +18,7 @@ interface Props {
   version: PracticeVersion
 }
 
-type Tab = 'bodyscan' | 'focus' | 'zazen' | 'tea' | 'theme'
+type Tab = 'bodyscan' | 'focus' | 'zazen' | 'tea' | 'theme' | 'bow'
 
 // 새로 넣은 탭(몸 관찰 수행·주의집중 수행)은 아래 시각(한국 시간 2026-12-07 00:00)부터 보여요.
 // 시각을 바꾸려면 날짜만 고치세요. (+09:00 = 한국 시간) 이용자 기기의 시계를 기준으로 해요.
@@ -82,6 +83,7 @@ export default function PracticeClient({ version }: Props) {
   const [repeat, setRepeat] = useState<'off' | 'all' | 'one'>('off') // 반복 재생 방식
   const [landscape, setLandscape] = useState(false) // 휴대폰을 옆으로 돌렸는지
   const [touch, setTouch] = useState(false) // 터치 기기(휴대폰·태블릿)인지
+  const [bowActive, setBowActive] = useState(false) // 108배를 하는 중인지
   const [hintDismissed, setHintDismissed] = useState(true) // 가로 화면 안내를 닫았는지 (불러오기 전에는 숨김)
 
   // 좌선 타이머
@@ -432,6 +434,8 @@ export default function PracticeClient({ version }: Props) {
     { key: 'zazen', label: isEn ? 'Silent Sit' : '좌선', tracks: [] },
     { key: 'tea', label: isEn ? 'Tea' : '한 잔 수행', tracks: [] },
     { key: 'theme', label: isEn ? 'Songs' : '테마곡', tracks: themeTracks },
+    // 108배는 한국어(성인·청소년) 전용이에요. 영문 문장이 준비되면 이 조건만 지우면 돼요.
+    ...(isEn ? [] : [{ key: 'bow' as Tab, label: '108배', tracks: [] as PracticeTrack[] }]),
   ]
   const tabs = allTabs.filter(t => !hiddenTabs().includes(t.key))
   const activeTab = tabs.find(t => t.key === tab) ?? tabs[0]
@@ -494,7 +498,7 @@ export default function PracticeClient({ version }: Props) {
 
   const currentAvatar = AVATARS.find(a => a.id === avatar)
   const showChooser = loaded && (!currentAvatar || choosing)
-  const alive = playing || zStatus === 'running' || tStatus === 'running'
+  const alive = playing || zStatus === 'running' || tStatus === 'running' || bowActive
   const teaIdx = tStatus === 'done' ? TEA_STEPS.length - 1 : tStep // 지금 보여줄 차 명상 그림
   const teaStep = TEA_STEPS[teaIdx]
   const showRotateHint = touch && !landscape && !hintDismissed
@@ -597,7 +601,8 @@ export default function PracticeClient({ version }: Props) {
           <div className={`animate-fade-up ${landscape ? 'flex gap-5 items-start' : 'space-y-5'}`}>
 
             {/* 왼쪽(가로 보기) 또는 위쪽(세로 보기): 장면 */}
-            <div className={landscape ? 'w-[44%] flex-shrink-0 sticky top-[4.25rem]' : ''}>
+            {/* (108배를 하는 동안에는 장면을 접어서, 한 배 한 문장이 화면 위쪽에 바로 보이게 해요) */}
+            <div className={`${landscape ? 'w-[44%] flex-shrink-0 sticky top-[4.25rem]' : ''} ${tab === 'bow' && bowActive ? 'hidden' : ''}`}>
 
             {/* 장면 — 크기는 --sh 하나로 정해져서 세로·가로 모두 같은 비율로 그려져요 */}
             <div className="relative rounded-3xl overflow-hidden shadow-sm"
@@ -668,6 +673,8 @@ export default function PracticeClient({ version }: Props) {
                       ? (tStatus === 'idle'
                           ? (isEn ? 'Stay with the color, aroma, and taste of your cup' : '차 한 잔의 빛깔과 향, 맛에 머물러 보세요')
                           : `${isEn ? 'Tea practice' : '한 잔 수행'} · ${isEn ? teaStep.en : teaStep.ko}`)
+                    : tab === 'bow'
+                      ? (bowActive ? '한 배, 한 문장씩 마음에 새겨 보세요' : '한 배 한 배, 마음을 모아 올려 보세요')
                     : track
                       ? track.title
                       : tab === 'theme'
@@ -703,7 +710,7 @@ export default function PracticeClient({ version }: Props) {
             )}
 
             {/* 플레이어 (음성 안내 탭에서만) */}
-            {tab !== 'zazen' && tab !== 'tea' && (
+            {tab !== 'zazen' && tab !== 'tea' && tab !== 'bow' && (
               <div className="bg-white rounded-2xl border border-stone-100 p-4">
                 <div className="flex items-center gap-3">
                   <button onClick={togglePlay} disabled={!track}
@@ -749,10 +756,10 @@ export default function PracticeClient({ version }: Props) {
             )}
 
             {/* 탭 */}
-            <div className="flex border-b border-stone-100">
+            <div className="flex border-b border-stone-100 overflow-x-auto">
               {tabs.map(t => (
                 <button key={t.key} onClick={() => { if (t.key !== 'tea' && tStatus !== 'idle') stopTea(); setTab(t.key) }}
-                  className={`${isEn ? 'flex-auto px-1 text-[11px]' : 'flex-1 text-xs'} py-2.5 sm:text-sm whitespace-nowrap transition-all ${
+                  className={`${isEn ? 'flex-auto px-1 text-[11px]' : 'flex-auto px-1.5 text-[11px]'} py-2.5 sm:text-sm whitespace-nowrap transition-all ${
                     tab === t.key
                       ? 'text-pink-600 border-b-2 border-pink-500 font-medium'
                       : 'text-stone-400 hover:text-stone-600'
@@ -761,6 +768,9 @@ export default function PracticeClient({ version }: Props) {
                 </button>
               ))}
             </div>
+
+            {/* 108배 */}
+            {tab === 'bow' && <Bow108Panel onActive={setBowActive} />}
 
             {/* 좌선 타이머 */}
             {tab === 'zazen' && (
@@ -1029,7 +1039,7 @@ export default function PracticeClient({ version }: Props) {
             )}
 
             {/* 목록 */}
-            {tab !== 'zazen' && tab !== 'tea' && (
+            {tab !== 'zazen' && tab !== 'tea' && tab !== 'bow' && (
               <div className="space-y-2">
                 {activeTab.tracks.length === 0 && (
                   <div className="text-center py-10">

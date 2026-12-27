@@ -1,0 +1,288 @@
+'use client'
+
+// 108배 — 한 배에 한 문장씩 보여주고(읽어주기 선택), 다음 배로 넘어가요.
+// 마음 수행 페이지의 '108배' 탭에서 쓰는 패널이에요. (한국어 전용: 성인·청소년)
+
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { SESSION_NAMES, SESSION_THEMES } from '@/lib/practice-config'
+import { BOWS_PER_SESSION, BOW_SESSIONS, TOTAL_BOWS, bowAt } from '@/lib/bow-sentences'
+
+const POS_KEY = 'ealowm_bow_pos'        // 다음에 할 배(0~107)
+const SPEAK_KEY = 'ealowm_bow_speak'    // 읽어주기 켬('1')
+const AUTO_KEY = 'ealowm_bow_auto'      // 자동 넘김 켬('1')
+const AUTO_SEC_KEY = 'ealowm_bow_sec'   // 자동 넘김 간격(초)
+const AUTO_SECS = [10, 15, 20, 30]
+
+type Phase = 'idle' | 'running' | 'done'
+
+export default function Bow108Panel({ onActive }: { onActive?: (active: boolean) => void }) {
+  const [phase, setPhase] = useState<Phase>('idle')
+  const [pos, setPos] = useState(0)          // 지금 보여주는 배(0부터)
+  const [start, setStart] = useState(0)      // 이번에 시작한 배
+  const [end, setEnd] = useState(TOTAL_BOWS) // 이번에 마칠 배(이 값은 포함하지 않음)
+  const [saved, setSaved] = useState(0)      // 저장된 '다음에 할 배'
+  const [speak, setSpeak] = useState(false)
+  const [auto, setAuto] = useState(false)
+  const [autoSec, setAutoSec] = useState(15)
+  const [canSpeak, setCanSpeak] = useState(false)
+  const [picking, setPicking] = useState(false)
+  const wakeRef = useRef<{ release: () => Promise<void> } | null>(null)
+
+  // 저장된 진행 상황·설정 불러오기 (브라우저 저장소가 막혀 있어도 동작하도록 try/catch)
+  useEffect(() => {
+    try {
+      const p = Number(localStorage.getItem(POS_KEY))
+      if (Number.isInteger(p) && p > 0 && p < TOTAL_BOWS) setSaved(p)
+      setSpeak(localStorage.getItem(SPEAK_KEY) === '1')
+      setAuto(localStorage.getItem(AUTO_KEY) === '1')
+      const sec = Number(localStorage.getItem(AUTO_SEC_KEY))
+      if (AUTO_SECS.includes(sec)) setAutoSec(sec)
+    } catch {}
+    setCanSpeak(typeof window !== 'undefined' && 'speechSynthesis' in window)
+  }, [])
+
+  const remember = (key: string, v: string) => { try { localStorage.setItem(key, v) } catch {} }
+  const running = phase === 'running'
+
+  function begin(from: number, to: number) {
+    setStart(from); setEnd(to); setPos(from); setPhase('running'); setPicking(false)
+  }
+
+  const finish = useCallback((all: boolean) => {
+    setPhase('done')
+    if (all) { remember(POS_KEY, '0'); setSaved(0) }
+    try { window.speechSynthesis?.cancel() } catch {}
+  }, [])
+
+  function stopNow() {
+    setPhase('idle')
+    try { window.speechSynthesis?.cancel() } catch {}
+  }
+
+  const next = useCallback(() => {
+    if (pos + 1 >= end) {
+      // 108배를 모두 마쳤거나, 한 회기(9배)를 마쳤어요
+      finish(end === TOTAL_BOWS)
+    } else {
+      setPos(pos + 1)
+      if (end === TOTAL_BOWS) { remember(POS_KEY, String(pos + 1)); setSaved(pos + 1) }
+    }
+  }, [pos, end, finish])
+
+  function prev() {
+    if (pos > start) setPos(pos - 1)
+  }
+
+  // 홈 화면에 알려서(탭 위 장면 문구) 수행 중일 때만 안내를 바꿔요
+  useEffect(() => {
+    onActive?.(running)
+    return () => onActive?.(false)
+  }, [running, onActive])
+
+  // 읽어주기: 문장이 바뀔 때마다 한 번 읽어요
+  useEffect(() => {
+    if (!running || !speak || !canSpeak) return
+    const b = bowAt(pos)
+    if (!b) return
+    try {
+      const synth = window.speechSynthesis
+      synth.cancel()
+      const u = new SpeechSynthesisUtterance(b.text)
+      u.lang = 'ko-KR'
+      u.rate = 0.9
+      synth.speak(u)
+    } catch {}
+    return () => { try { window.speechSynthesis.cancel() } catch {} }
+  }, [running, speak, canSpeak, pos])
+
+  // 자동 넘김: 정한 간격이 지나면 다음 배로
+  useEffect(() => {
+    if (!running || !auto) return
+    const id = window.setTimeout(next, autoSec * 1000)
+    return () => window.clearTimeout(id)
+  }, [running, auto, autoSec, pos, next])
+
+  // 수행 중에는 화면이 꺼지지 않게 해요 (지원하는 기기에서만)
+  useEffect(() => {
+    if (!running) return
+    let cancelled = false
+    async function lock() {
+      try {
+        const nav = navigator as Navigator & { wakeLock?: { request: (t: 'screen') => Promise<{ release: () => Promise<void> }> } }
+        if (!nav.wakeLock) return
+        const w = await nav.wakeLock.request('screen')
+        if (cancelled) { void w.release(); return }
+        wakeRef.current = w
+      } catch {}
+    }
+    void lock()
+    const onVisible = () => { if (document.visibilityState === 'visible') void lock() }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      cancelled = true
+      document.removeEventListener('visibilitychange', onVisible)
+      try { void wakeRef.current?.release() } catch {}
+      wakeRef.current = null
+    }
+  }, [running])
+
+  useEffect(() => () => { try { window.speechSynthesis?.cancel() } catch {} }, [])
+
+  // ---------- 화면 ----------
+  const card = 'bg-white rounded-2xl border border-stone-100 p-5'
+  const b = bowAt(pos)
+  const sName = b ? SESSION_NAMES[b.sessionId]?.ko : ''
+  const sTheme = b ? SESSION_THEMES[b.sessionId]?.ko : ''
+
+  if (phase === 'idle') {
+    const resumeBow = bowAt(saved)
+    return (
+      <div className={`${card} space-y-5`} data-testid="bow-idle">
+        <div className="text-center space-y-1.5">
+          <p className="text-sm font-medium text-stone-700">108배</p>
+          <p className="text-xs text-stone-400 leading-relaxed">
+            한 배를 올릴 때마다 한 문장이 나와요.<br />
+            1회기부터 12회기까지, 회기마다 아홉 배씩 모두 108배예요.
+          </p>
+        </div>
+
+        {saved > 0 && resumeBow && (
+          <button onClick={() => begin(saved, TOTAL_BOWS)} data-testid="bow-resume"
+            className="w-full py-3.5 rounded-xl text-sm font-medium text-white transition-all active:scale-[0.99]"
+            style={{ background: 'linear-gradient(135deg, #e673a8, #d94f88)' }}>
+            이어서 하기 · {saved + 1}배부터
+            <span className="block text-[11px] font-normal text-white/80 mt-0.5">{resumeBow.session}회기 {SESSION_NAMES[resumeBow.sessionId]?.ko}</span>
+          </button>
+        )}
+        <button onClick={() => begin(0, TOTAL_BOWS)} data-testid="bow-start"
+          className={`w-full py-3.5 rounded-xl text-sm font-medium transition-all ${
+            saved > 0 ? 'border border-pink-200 text-pink-600 hover:bg-pink-50' : 'text-white'
+          }`}
+          style={saved > 0 ? undefined : { background: 'linear-gradient(135deg, #e673a8, #d94f88)' }}>
+          {saved > 0 ? '처음부터 108배' : '108배 시작'}
+        </button>
+
+        <div>
+          <button onClick={() => setPicking(p => !p)} aria-expanded={picking}
+            className="w-full text-xs text-stone-400 hover:text-stone-600 py-1">
+            한 회기(9배)만 하기 {picking ? '▴' : '▾'}
+          </button>
+          {picking && (
+            <div className="grid grid-cols-3 gap-2 mt-2">
+              {BOW_SESSIONS.map((id, i) => (
+                <button key={id} onClick={() => begin(i * BOWS_PER_SESSION, (i + 1) * BOWS_PER_SESSION)}
+                  className="rounded-xl border border-stone-100 hover:border-pink-200 py-2 text-xs text-stone-600 transition-all">
+                  <span className="block text-[11px] text-stone-400">{i + 1}회기</span>
+                  {SESSION_NAMES[id]?.ko}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <p className="text-[11px] text-stone-400 text-center leading-relaxed">
+          몸이 불편하면 절 대신 합장하거나 앉아서 문장만 따라 읽어도 괜찮아요.<br />
+          화면을 켜 둔 채로 해주세요.
+        </p>
+      </div>
+    )
+  }
+
+  if (phase === 'done') {
+    const all = end === TOTAL_BOWS
+    return (
+      <div className={`${card} text-center space-y-4 py-8`} data-testid="bow-done">
+        <p className="text-3xl">🪷</p>
+        <p className="text-base font-medium text-stone-700">
+          {all ? '108배를 마쳤어요' : `${bowAt(start)?.session}회기 ${SESSION_NAMES[bowAt(start)?.sessionId ?? 's1']?.ko} 9배를 마쳤어요`}
+        </p>
+        <p className="text-xs text-stone-400 leading-relaxed">
+          한 배 한 배 올린 마음이 오늘의 수행이 되었어요.
+        </p>
+        <button onClick={() => setPhase('idle')}
+          className="px-6 py-2.5 rounded-xl text-sm text-pink-600 border border-pink-200 hover:bg-pink-50 transition-all">
+          처음 화면으로
+        </button>
+      </div>
+    )
+  }
+
+  // 수행 중
+  const total = end - start
+  const done = pos - start
+  const isLast = pos + 1 >= end
+  return (
+    <div className={`${card} space-y-4`} data-testid="bow-running">
+      <div className="flex items-baseline justify-between">
+        <p className="text-xs text-stone-400">
+          {b?.session}회기 {sName}{sTheme ? ` · ${sTheme}` : ''}
+        </p>
+        <p className="text-xs text-stone-400">{b?.inSession} / {BOWS_PER_SESSION}</p>
+      </div>
+
+      <div className="text-center">
+        <p className="text-2xl font-semibold text-stone-700 tabular-nums" data-testid="bow-count">
+          {pos + 1}<span className="text-stone-300 font-normal"> / {TOTAL_BOWS}</span>
+        </p>
+        <p className="text-[11px] text-stone-400 mt-0.5">{pos + 1}번째 배</p>
+      </div>
+
+      <div className="h-1.5 rounded-full bg-stone-100 overflow-hidden" aria-hidden>
+        <div className="h-full rounded-full bg-pink-400 transition-all duration-500" style={{ width: `${((done + 1) / total) * 100}%` }} />
+      </div>
+
+      {/* 문장 — 한 배에 한 문장 */}
+      <div className="min-h-[9rem] flex items-center justify-center px-2" aria-live="polite">
+        <p key={pos} className="text-lg leading-relaxed text-stone-700 text-center break-keep animate-fade-up" data-testid="bow-sentence"
+          style={{ fontFamily: "'Noto Serif KR', serif" }}>
+          {b?.text}
+        </p>
+      </div>
+
+      <div className="flex gap-2">
+        <button onClick={prev} disabled={pos <= start}
+          className="w-24 py-3.5 rounded-xl text-sm border border-stone-200 text-stone-500 disabled:opacity-40 transition-all">
+          ‹ 이전
+        </button>
+        <button onClick={next} data-testid="bow-next"
+          className="flex-1 py-3.5 rounded-xl text-sm font-medium text-white transition-all active:scale-[0.99]"
+          style={{ background: 'linear-gradient(135deg, #e673a8, #d94f88)' }}>
+          {isLast ? '마치기' : '한 배 마쳤어요 ›'}
+        </button>
+      </div>
+
+      {/* 옵션 */}
+      <div className="space-y-2.5 pt-1">
+        {canSpeak && (
+          <label className="flex items-center justify-between text-xs text-stone-500">
+            <span>문장 읽어주기</span>
+            <input type="checkbox" checked={speak} className="accent-pink-500 w-4 h-4"
+              onChange={e => { setSpeak(e.target.checked); remember(SPEAK_KEY, e.target.checked ? '1' : '0'); if (!e.target.checked) { try { window.speechSynthesis.cancel() } catch {} } }} />
+          </label>
+        )}
+        <label className="flex items-center justify-between text-xs text-stone-500">
+          <span>자동으로 넘기기</span>
+          <input type="checkbox" checked={auto} className="accent-pink-500 w-4 h-4" data-testid="bow-auto"
+            onChange={e => { setAuto(e.target.checked); remember(AUTO_KEY, e.target.checked ? '1' : '0') }} />
+        </label>
+        {auto && (
+          <div className="flex items-center gap-1.5">
+            <span className="text-[11px] text-stone-400 mr-1">간격</span>
+            {AUTO_SECS.map(s => (
+              <button key={s} onClick={() => { setAutoSec(s); remember(AUTO_SEC_KEY, String(s)) }}
+                className={`flex-1 py-1.5 rounded-lg text-xs border transition-all ${
+                  autoSec === s ? 'bg-pink-50 border-pink-300 text-pink-600 font-medium' : 'border-stone-200 text-stone-400'
+                }`}>
+                {s}초
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <button onClick={stopNow} className="w-full text-xs text-stone-400 hover:text-stone-600 py-1.5">
+        그만두기 {end === TOTAL_BOWS && pos > 0 ? '(여기까지 저장돼요)' : ''}
+      </button>
+    </div>
+  )
+}
