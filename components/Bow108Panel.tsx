@@ -199,12 +199,12 @@ export default function Bow108Panel({ onActive }: { onActive?: (active: boolean)
             saved > 0 ? 'border border-pink-200 text-pink-600 hover:bg-pink-50' : 'text-white'
           }`}
           style={saved > 0 ? undefined : { background: 'linear-gradient(135deg, #e673a8, #d94f88)' }}>
-          {saved > 0 ? '처음부터 108배' : '108배 시작'}
+          {saved > 0 ? '처음부터 108배하기' : '108배 시작'}
         </button>
 
         <div>
           <button onClick={() => setPicking(p => !p)} aria-expanded={picking}
-            className="w-full text-xs text-stone-400 hover:text-stone-600 py-1">
+            className="w-full py-3.5 rounded-xl text-sm font-medium border border-pink-200 text-pink-600 hover:bg-pink-50 transition-all">
             한 회기(9배)만 하기 {picking ? '▴' : '▾'}
           </button>
           {picking && (
@@ -353,7 +353,8 @@ export default function Bow108Panel({ onActive }: { onActive?: (active: boolean)
         )}
       </div>
 
-      <button onClick={stopNow} className="w-full text-xs text-stone-400 hover:text-stone-600 py-1.5">
+      <button onClick={stopNow} data-testid="bow-stop"
+        className="w-full py-3.5 rounded-xl text-sm font-medium border border-pink-200 text-pink-600 hover:bg-pink-50 transition-all">
         그만두기 {end === TOTAL_BOWS && pos > 0 ? '(여기까지 저장돼요)' : ''}
       </button>
     </div>
