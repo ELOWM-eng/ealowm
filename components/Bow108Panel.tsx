@@ -121,8 +121,8 @@ export default function Bow108Panel({ onActive, isEn = false }: { onActive?: (ac
   const [picking, setPicking] = useState(false)
   const [mine, setMine] = useState(true)      // 녹음된 목소리 우선
   const audioRef = useRef<HTMLAudioElement | null>(null)
-  // 한국어는 항상 녹음된 목소리(없는 문장만 기기 목소리). 영어는 녹음이 준비될 때까지 선택 가능
-  const useRecorded = !isEn || mine
+  // 한국어·영어 모두 항상 녹음된 목소리(녹음 파일이 없는 문장만 기기 목소리)
+  const useRecorded = true
   const wakeRef = useRef<{ release: () => Promise<void> } | null>(null)
 
   // 저장된 진행 상황·설정 불러오기 (브라우저 저장소가 막혀 있어도 동작하도록 try/catch)
@@ -403,28 +403,6 @@ export default function Bow108Panel({ onActive, isEn = false }: { onActive?: (ac
         )}
         {canSpeak && speak && (
           <div className="rounded-xl bg-stone-50 p-3 space-y-2.5" data-testid="bow-voice">
-            {isEn && <>
-            <label className="flex items-center justify-between text-xs text-stone-500">
-              <span>{L.mine}</span>
-              <input type="checkbox" checked={mine} className="accent-pink-500 w-4 h-4" data-testid="bow-mine"
-                onChange={e => { setMine(e.target.checked); remember(MINE_KEY, e.target.checked ? '1' : '0') }} />
-            </label>
-            {mine && <p className="text-[11px] text-stone-400 leading-relaxed">{L.mineNote}</p>}
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] text-stone-400 w-12 flex-shrink-0">{L.voice}</span>
-              <select value={voices.some(v => v.voiceURI === voiceId) ? voiceId : ''} data-testid="bow-voice-select"
-                onChange={e => { setVoiceId(e.target.value); remember(voiceKey, e.target.value) }}
-                className="flex-1 min-w-0 text-xs text-stone-600 bg-white border border-stone-200 rounded-lg px-2 py-1.5">
-                <option value="">{L.defaultVoice}</option>
-                {voices.map(v => <option key={v.voiceURI} value={v.voiceURI}>{v.name}</option>)}
-              </select>
-            </div>
-            {voices.length === 0 && (
-              <p className="text-[11px] text-stone-400 leading-relaxed">
-                {L.noVoices}
-              </p>
-            )}
-            </>}
             <div className="flex items-center gap-1.5">
               <span className="text-[11px] text-stone-400 w-12 flex-shrink-0">{L.speed}</span>
               {RATE_VALUES.map((v, i) => (
