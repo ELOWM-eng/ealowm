@@ -4,6 +4,7 @@ import { SESSIONS, SESSIONS_BY_WEEK } from '@/lib/sessions'
 import { EN_SESSIONS, EN_SESSIONS_BY_WEEK } from '@/lib/sessions-en'
 import { YOUTH_SESSIONS, YOUTH_SESSIONS_BY_WEEK } from '@/lib/sessions-youth'
 import DashboardClient from '@/components/DashboardClient'
+import NewYearPopup from '@/components/NewYearPopup'
 
 export const dynamic = 'force-dynamic'
 
@@ -36,15 +37,18 @@ export default async function Dashboard() {
   const totalSessions = sessionList.length
 
   return (
-    <DashboardClient
-      userEmail={user.email ?? ''}
-      completedIds={Array.from(completedIds)}
-      totalCompleted={totalCompleted}
-      totalSessions={totalSessions}
-      sessionsByWeek={sessionsByWeek}
-      userId={user.id}
-      initialGoal={goalData?.addiction_goal ?? ''}
-      version={currentVersion}
-    />
+    <>
+      <DashboardClient
+        userEmail={user.email ?? ''}
+        completedIds={Array.from(completedIds)}
+        totalCompleted={totalCompleted}
+        totalSessions={totalSessions}
+        sessionsByWeek={sessionsByWeek}
+        userId={user.id}
+        initialGoal={goalData?.addiction_goal ?? ''}
+        version={currentVersion}
+      />
+      <NewYearPopup isEn={currentVersion === 'en'} />
+    </>
   )
 }
