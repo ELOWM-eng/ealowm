@@ -1536,6 +1536,14 @@ const versionPrefix = version === 'youth' ? 'youth' : version === 'en' ? 'en' : 
                 </p>
                 <button
                   onClick={async () => {
+  // 나에게 쓰는 편지: 열어본 편지는 보관함으로 옮기고, 현재 편지 칸은 비워요 (성인·영문만)
+  if (!isYouth) {
+    try {
+      await fetch('/api/future-letter/reset', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ version }),
+      })
+    } catch {}
+  }
   await supabase.from('session_records').delete().eq('user_id', userId).eq('version', version)
   await new Promise(resolve => setTimeout(resolve, 500))
   router.push('/awareness?point=end')
