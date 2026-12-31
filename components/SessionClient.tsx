@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase-client'
 import type { PracticeSession, SessionData } from '@/types'
 import clsx from 'clsx'
 import { setActivity } from '@/lib/activity'
+import FutureLetter from '@/components/FutureLetter'
 
 interface Props {
   session: PracticeSession
@@ -1520,6 +1521,10 @@ const versionPrefix = version === 'youth' ? 'youth' : version === 'en' ? 'en' : 
                 {session.reflect.declaration}
               </p>
             </div>
+
+            {/* 6회기: 12회기의 나에게 편지 쓰기 / 12회기: 6회기에 쓴 편지 열어보기 (성인·영문만) */}
+            {session.id === 's6' && !isYouth && <FutureLetter mode="write" version={version} />}
+            {session.id === 's12' && !isYouth && <FutureLetter mode="open" version={version} />}
 
             {session.id === 's12' ? (
               <div className="bg-gradient-to-br from-pink-50 to-amber-50 rounded-2xl p-6 border border-pink-100 text-center space-y-4">
