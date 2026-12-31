@@ -1,6 +1,6 @@
 'use client'
 import { hasPractice } from '@/lib/practice-config'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase-client'
 import type { PracticeSession } from '@/types'
@@ -38,6 +38,17 @@ export default function DashboardClient({ userEmail, completedIds, totalComplete
   const [goal, setGoal] = useState(initialGoal)
   const [goalSaved, setGoalSaved] = useState(false)
   const [goalSaving, setGoalSaving] = useState(false)
+  // 나에게 쓰는 편지: 보관된(받아서 읽은) 편지가 있을 때만 '받은 편지 보기' 버튼을 보여줘요 (성인·영문만)
+  const [hasLetters, setHasLetters] = useState(false)
+  useEffect(() => {
+    if (version === 'youth') return
+    let alive = true
+    fetch('/api/future-letter/archive')
+      .then(r => (r.ok ? r.json() : null))
+      .then(j => { if (alive && j && Array.isArray(j.letters) && j.letters.length > 0) setHasLetters(true) })
+      .catch(() => {})
+    return () => { alive = false }
+  }, [version])
 
   async function saveGoal() {
     setGoalSaving(true)
@@ -264,6 +275,27 @@ export default function DashboardClient({ userEmail, completedIds, totalComplete
                 </div>
                 <span className="ml-auto flex-shrink-0 px-3 py-1.5 rounded-full border border-pink-200 bg-pink-50 text-xs font-medium text-pink-600 whitespace-nowrap">
                   {isEn ? 'Start ›' : '시작하기 ›'}
+                </span>
+              </div>
+            </button>
+          </div>
+        )}
+        {hasLetters && (
+          <div className="mb-6 animate-fade-up">
+            <button onClick={() => router.push('/letter')}
+              className="w-full p-4 rounded-2xl border border-pink-100 bg-white text-left hover:shadow-md transition-all">
+              <div className="flex items-center gap-3">
+                <span className="text-2xl">💌</span>
+                <div>
+                  <p className="text-sm font-bold text-stone-700" style={{ fontFamily: 'var(--font-gowun)' }}>
+                    {isEn ? 'Letters I Received' : '내가 받은 편지'}
+                  </p>
+                  <p className="text-xs text-stone-400 mt-0.5">
+                    {isEn ? 'Re-read the letter you opened at Session 12' : '12회기에서 열어본 편지를 다시 읽어요'}
+                  </p>
+                </div>
+                <span className="ml-auto flex-shrink-0 px-3 py-1.5 rounded-full border border-pink-200 bg-pink-50 text-xs font-medium text-pink-600 whitespace-nowrap">
+                  {isEn ? 'Read ›' : '읽기 ›'}
                 </span>
               </div>
             </button>
