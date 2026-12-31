@@ -32,6 +32,12 @@ const KO = {
   save: '편지 저장하기', saving: '저장하는 중…', later: '나중에 쓸게요',
   saved: ['편지가 저장되었어요.', '12회기에서 이 편지를 열어 볼 수 있어요.'],
   edit: '고쳐 쓰기',
+  leaveWarn: '쓰던 내용이 사라져요. 그래도 나갈까요?', keepWriting: '계속 쓸게요', leaveYes: '네, 나갈게요',
+  laterTitle: '괜찮아요. 편지는 12회기 전까지 쓸 수 있어요.',
+  laterBody: '6회기 정리해보기 화면에서 언제든 다시 쓸 수 있어요.',
+  writeNow: '지금 쓰기',
+  noLetterTitle: '6회기에 쓴 편지가 없어요',
+  noLetterSub: '편지는 6회기 정리해보기에서 쓸 수 있어요. 쓰면 12회기에서 열어볼 수 있어요.',
   error: '잠시 문제가 생겼어요. 잠시 뒤에 다시 시도해 주세요.',
   loginError: '로그인이 필요해요.',
   count: (n: number) => `${n} / ${MAX}자`,
@@ -65,6 +71,12 @@ const EN: typeof KO = {
   save: 'Save my letter', saving: 'Saving…', later: 'Write it later',
   saved: ['Your letter is saved.', 'You can open it at Session 12.'],
   edit: 'Edit',
+  leaveWarn: "What you've written will be lost. Leave anyway?", keepWriting: 'Keep writing', leaveYes: 'Yes, leave',
+  laterTitle: "That's okay. You can write this letter any time before Session 12.",
+  laterBody: 'You can come back and write it again on the Session 6 Organizing screen.',
+  writeNow: 'Write now',
+  noLetterTitle: 'There is no letter from Session 6',
+  noLetterSub: 'You can write a letter on the Session 6 Organizing screen. Once written, you can open it at Session 12.',
   error: 'Something went wrong. Please try again in a moment.',
   loginError: 'Please sign in.',
   count: (n: number) => `${n} / ${MAX}`,
@@ -100,6 +112,7 @@ export default function FutureLetter({ mode, version, onDone }: Props) {
   const [confirming, setConfirming] = useState(false)
   const [deleted, setDeleted] = useState(false)
   const [hidden, setHidden] = useState(false)
+  const [leaving, setLeaving] = useState(false)   // '나중에 쓸게요' 확인 중
 
   useEffect(() => {
     if (!enabled) return
@@ -121,7 +134,16 @@ export default function FutureLetter({ mode, version, onDone }: Props) {
     return () => { cancelled = true }
   }, [enabled, v, mode])
 
-  if (!enabled || hidden) return null
+  if (!enabled) return null
+  if (hidden) {
+    return (
+      <div className={`${card} text-center space-y-2`} data-testid="letter-later-done">
+        <p className="text-sm font-medium text-stone-700">{L.laterTitle}</p>
+        <p className="text-xs text-stone-500 leading-relaxed">{L.laterBody}</p>
+        <button onClick={() => { setHidden(false); setLeaving(false) }} data-testid="letter-write-now" className="text-xs text-pink-600 underline underline-offset-2">{L.writeNow}</button>
+      </div>
+    )
+  }
   if (loading) return <div className={`${card} text-xs text-stone-400 text-center`}>{L.loading}</div>
 
   const fmt = (iso: string) => new Date(iso).toLocaleDateString(L.locale, { year: 'numeric', month: 'long', day: 'numeric' })
@@ -212,14 +234,39 @@ export default function FutureLetter({ mode, version, onDone }: Props) {
           className="w-full py-3.5 rounded-xl text-sm font-medium text-white disabled:opacity-40" style={{ background: pink }}>
           {saving ? L.saving : L.save}
         </button>
-        <button onClick={() => { setHidden(true); onDone?.() }} className="w-full py-3 rounded-xl text-sm font-medium border border-pink-200 text-pink-600" data-testid="letter-later">{L.later}</button>
+        {!leaving ? (
+          <button
+            onClick={() => {
+              const dirty = text.trim() !== '' && text.trim() !== (letter?.body ?? '').trim()
+              if (dirty) setLeaving(true)
+              else { setHidden(true); onDone?.() }
+            }}
+            className="w-full py-3 rounded-xl text-sm font-medium border border-pink-200 text-pink-600" data-testid="letter-later">{L.later}</button>
+        ) : (
+          <div className="rounded-xl bg-stone-50 p-3 space-y-2" data-testid="letter-leave-confirm">
+            <p className="text-xs text-stone-600 text-center">{L.leaveWarn}</p>
+            <div className="flex gap-2">
+              <button onClick={() => setLeaving(false)} data-testid="letter-keep-writing"
+                className="flex-1 py-2.5 rounded-xl text-sm font-medium text-white" style={{ background: pink }}>{L.keepWriting}</button>
+              <button onClick={() => { setLeaving(false); setHidden(true); onDone?.() }} data-testid="letter-leave-yes"
+                className="flex-1 py-2.5 rounded-xl text-sm font-medium border border-stone-200 text-stone-500">{L.leaveYes}</button>
+            </div>
+          </div>
+        )}
       </div>
     )
   }
 
   // ───────── 12회기: 편지 열어보기 ─────────
   if (deleted) return <div className={`${card} text-center text-sm text-stone-500`} data-testid="letter-deleted">{L.deleted}</div>
-  if (!letter) return null
+  if (!letter) {
+    return (
+      <div className={`${card} text-center space-y-1.5`} data-testid="letter-none">
+        <p className="text-sm font-medium text-stone-700">{L.noLetterTitle}</p>
+        <p className="text-xs text-stone-400 leading-relaxed">{L.noLetterSub}</p>
+      </div>
+    )
+  }
 
   if (!shown) {
     return (
